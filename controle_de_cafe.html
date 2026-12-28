@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#315b3b">
+<title>Controle de Café</title>
+<style>
+:root{--green:#315b3b;--green2:#477a50;--bg:#f4f6f1;--card:#fff;--ink:#202820;--muted:#687468;--line:#e0e6dc;--red:#b33d35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+header{background:var(--green);color:#fff;padding:22px 18px 18px;padding-top:calc(20px + env(safe-area-inset-top))}
+header h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#e1ebdf;font-size:13px}
+nav{display:flex;gap:8px;padding:12px;background:#e9eee6;position:sticky;top:0;z-index:2}
+nav button{flex:1;border:0;border-radius:12px;padding:12px 5px;background:transparent;color:var(--green);font-weight:700;font-size:13px}
+nav button.active{background:var(--green);color:#fff}
+main{padding:16px;max-width:720px;margin:auto}.view{display:none}.view.active{display:block}
+h2{font-size:20px;margin:5px 0 14px}.sub{color:var(--muted);font-size:13px;margin-top:-8px;margin-bottom:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #1c321008}
+label{display:block;font-size:13px;font-weight:700;color:#536052;margin:10px 0 6px}
+input{width:100%;padding:13px;border:1px solid #d6ded3;border-radius:10px;background:#fff;font:inherit;color:var(--ink);min-height:46px}
+button.primary{background:var(--green);color:#fff;border:0;border-radius:11px;padding:13px 16px;font-weight:700;font-size:15px;width:100%;margin-top:12px}
+button.secondary{background:#edf3eb;color:var(--green);border:1px solid #d9e5d6;border-radius:10px;padding:10px 12px;font-weight:700}
+button.danger{background:#fff0ef;color:var(--red);border:1px solid #f1d1ce;border-radius:9px;padding:8px 10px;font-weight:700}
+.producer{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;margin:8px 0;color:var(--ink)}
+.producer strong{display:block;font-size:16px}.producer small{color:var(--muted)}
+.producer .arrow{font-size:22px;color:var(--green)}
+.row{display:flex;gap:10px;align-items:end}.row>div{flex:1;min-width:0}
+.stat{background:#eaf1e7;border-radius:14px;padding:15px;margin-bottom:12px}.stat span{display:block;color:#536052;font-size:13px}.stat strong{font-size:27px;color:var(--green)}
+.entry{padding:13px 0;border-bottom:1px solid var(--line)}.entry:last-child{border-bottom:0}.entrytop{display:flex;justify-content:space-between;gap:10px}.entry strong{font-size:15px}.entry small{color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:22px 8px;font-size:14px}
+.back{margin:0 0 12px}.totals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.notice{font-size:12px;color:var(--muted);line-height:1.5;margin-top:15px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{flex:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>☕ Controle de Café</h1><p>Registro de pilagem por produtor e secador</p></header>
+<nav>
+<button class="active" data-tab="producers">Produtores</button>
+<button data-tab="summary">Total geral</button>
+<button data-tab="backup">Dados</button>
+</nav>
+<main>
+<section id="producers" class="view active">
+<h2>Produtores</h2>
+<p class="sub">Cadastre um produtor e toque no nome para registrar as pilagens.</p>
+<div class="card">
+<label for="producerName">Nome do produtor</label>
+<input id="producerName" placeholder="Ex.: João da Silva" autocomplete="name">
+<button class="primary" id="addProducer">Adicionar produtor</button>
+</div>
+<div id="producerList"></div>
+</section>
+
+<section id="detail" class="view">
+<button class="secondary back" id="back">← Voltar aos produtores</button>
+<h2 id="producerTitle">Produtor</h2>
+<div class="totals">
+<div class="stat"><span>Total pilado</span><strong id="producerTotal">0</strong><span>sacas</span></div>
+<div class="stat"><span>Registros</span><strong id="producerCount">0</strong><span>pilagens</span></div>
+</div>
+<div class="card">
+<h2 style="font-size:17px">Nova pilagem</h2>
+<label for="entryDate">Data da pilagem</label><input id="entryDate" type="date">
+<label for="dryer">Secador</label><input id="dryer" placeholder="Ex.: Secador 1">
+<label for="sacks">Quantidade de sacas piladas</label><input id="sacks" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 35">
+<button class="primary" id="addEntry">Salvar pilagem</button>
+</div>
+<div class="card"><h2 style="font-size:17px">Histórico de pilagens</h2><div id="entryList"></div></div>
+</section>
+
+<section id="summary" class="view">
+<h2>Total geral de café pilado</h2>
+<p class="sub">Soma automática de todos os registros de todos os produtores.</p>
+<div class="stat"><span>Total de sacas piladas</span><strong id="grandTotal">0</strong><span>sacas</span></div>
+<div class="stat"><span>Total de produtores</span><strong id="grandProducers">0</strong></div>
+<div class="card"><h2 style="font-size:17px">Por produtor</h2><div id="summaryList"></div></div>
+</section>
+
+<section id="backup" class="view">
+<h2>Dados e cópia de segurança</h2>
+<div class="card">
+<p style="margin-top:0">Os registros ficam salvos neste iPhone, neste navegador. Exporte uma cópia para guardar seus dados ou transferi-los para outro aparelho.</p>
+<div class="toolbar"><button class="secondary" id="export">Exportar backup</button><button class="secondary" id="importBtn">Importar backup</button></div>
+<input id="importFile" type="file" accept="application/json,.json" class="hidden">
+<p class="notice">Este programa funciona sem internet depois de aberto no Safari. Se o arquivo abrir apenas como prévia no app Arquivos, use Compartilhar e procure a opção para abri-lo no Safari. Não apague os dados do navegador sem antes exportar um backup.</p>
+</div>
+<div class="card">
+<h2 style="font-size:17px">Apagar todos os dados</h2>
+<p class="notice">Essa ação remove todos os produtores e pilagens deste aparelho.</p>
+<button class="danger" id="clearAll">Apagar tudo</button>
+</div>
+</section>
+</main>
+<script>
+const KEY='controleCafeOffline_v1';
+let db=load(), selected=null;
+function makeId(){return 'p_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{producers:[]}}catch(e){return {producers:[]}}}
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(db));render();return true}
+ catch(e){alert('O navegador não permitiu salvar os dados. Abra este arquivo no Safari, não apenas na pré-visualização do app Arquivos.');return false}
+ }
+function fmt(n){return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})}
+function total(p){return p.entries.reduce((s,e)=>s+Number(e.sacks||0),0)}
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='detail')document.querySelector('nav button.active')?.classList.remove('active')}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
+function render(){
+ const list=document.getElementById('producerList');
+ list.innerHTML=db.producers.length?'':'<div class="card empty">Nenhum produtor cadastrado ainda.</div>';
+ db.producers.forEach(p=>{const b=document.createElement('button');b.className='producer';b.innerHTML=`<span><strong></strong><small></small></span><span class="arrow">›</span>`;b.querySelector('strong').textContent=p.name;b.querySelector('small').textContent=fmt(total(p))+' sacas piladas';b.onclick=()=>openProducer(p.id);list.appendChild(b)});
+ document.getElementById('grandTotal').textContent=fmt(db.producers.reduce((s,p)=>s+total(p),0));
+ document.getElementById('grandProducers').textContent=db.producers.length;
+ const sl=document.getElementById('summaryList');sl.innerHTML=db.producers.length?'':'<div class="empty">Ainda não há produtores.</div>';
+ [...db.producers].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).forEach(p=>{const d=document.createElement('div');d.className='entry';d.innerHTML='<div class="entrytop"><strong></strong><strong></strong></div>';d.children[0].children[0].textContent=p.name;d.children[0].children[1].textContent=fmt(total(p))+' sacas';sl.appendChild(d)});
+ if(selected)renderDetail();
+}
+function openProducer(id){selected=id;renderDetail();show('detail')}
+function current(){return db.producers.find(p=>p.id===selected)}
+function renderDetail(){
+ const p=current();if(!p)return;document.getElementById('producerTitle').textContent=p.name;
+ document.getElementById('producerTotal').textContent=fmt(total(p));document.getElementById('producerCount').textContent=p.entries.length;
+ const box=document.getElementById('entryList');box.innerHTML=p.entries.length?'':'<div class="empty">Nenhuma pilagem registrada para este produtor.</div>';
+ [...p.entries].sort((a,b)=>b.date.localeCompare(a.date)).forEach(e=>{const d=document.createElement('div');d.className='entry';const top=document.createElement('div');top.className='entrytop';const info=document.createElement('div');const strong=document.createElement('strong');strong.textContent=e.dryer;const small=document.createElement('small');small.textContent=new Date(e.date+'T12:00:00').toLocaleDateString('pt-BR');info.append(strong,document.createElement('br'),small);const amount=document.createElement('strong');amount.textContent=fmt(e.sacks)+' sacas';top.append(info,amount);const del=document.createElement('button');del.className='danger';del.textContent='Excluir';del.style.marginTop='8px';del.onclick=()=>{if(confirm('Excluir este registro de pilagem?')){p.entries=p.entries.filter(x=>x.id!==e.id);save()}};d.append(top,del);box.appendChild(d)});
+}
+document.getElementById('addProducer').onclick=()=>{const name=document.getElementById('producerName').value.trim();if(!name){alert('Digite o nome do produtor.');return}if(db.producers.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase())){alert('Este produtor já está cadastrado.');return}db.producers.push({id:makeId(),name,entries:[]});document.getElementById('producerName').value='';if(save())alert('Produtor cadastrado com sucesso!')};
+document.getElementById('back').onclick=()=>{selected=null;show('producers')};
+document.getElementById('addEntry').onclick=()=>{const p=current(),date=document.getElementById('entryDate').value,dryer=document.getElementById('dryer').value.trim(),sacks=Number(document.getElementById('sacks').value);if(!date||!dryer||!Number.isFinite(sacks)||sacks<=0){alert('Preencha a data, o secador e uma quantidade válida de sacas.');return}p.entries.push({id:makeId(),date,dryer,sacks});document.getElementById('dryer').value='';document.getElementById('sacks').value='';save()};
+document.getElementById('export').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backup-controle-cafe.json';a.click();URL.revokeObjectURL(url)};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.producers)||!data.producers.every(p=>p.name&&Array.isArray(p.entries)))throw Error();if(confirm('Importar este backup? Os dados atuais serão substituídos.')){db=data;selected=null;save();show('producers');alert('Backup importado.')}}catch(e){alert('Não foi possível importar. Verifique se o arquivo é um backup válido.')}ev.target.value=''};
+document.getElementById('clearAll').onclick=()=>{if(confirm('Tem certeza? Todos os produtores e registros serão apagados.')){db={producers:[]};selected=null;save();show('producers')}};
+document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);
+render();
+</script>
+</body>
+</html>
